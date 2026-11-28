@@ -105,6 +105,10 @@ function getNodeRole(node) {
   return 'chapter';
 }
 
+function isPhysicsPath(node) {
+  return Boolean(node && (node.path || '').toLowerCase().startsWith('physics/'));
+}
+
 function classifyLink(link) {
   const s = typeof link.source === 'object' ? link.source : null;
   const t = typeof link.target === 'object' ? link.target : null;
@@ -115,7 +119,10 @@ function classifyLink(link) {
   const sameFolder = Boolean(s.folder && t.folder && s.folder === t.folder);
 
   if (rA === 'summary' || rB === 'summary') return 'summary';
-  if (rA === 'hub' && rB === 'hub') return 'hub-loop';
+  if (rA === 'hub' && rB === 'hub') {
+    return isPhysicsPath(s) && isPhysicsPath(t) ? 'physics-ring' : 'hub-loop';
+  }
+  if (rA === 'branch' && rB === 'branch') return 'branch-sub';
   if ((rA === 'hub' && rB === 'branch') || (rB === 'hub' && rA === 'branch')) {
     return 'hub-branch';
   }
@@ -149,8 +156,12 @@ function computeLinkDistance(link, baseDistance, isLocal) {
       return baseDistance * (0.72 + jitter * 0.4);
     case 'branch-spoke':
       return baseDistance * (0.72 + jitter * 0.35);
+    case 'branch-sub':
+      return baseDistance * 0.95;
     case 'hub-branch':
-      return baseDistance * (1.08 + jitter * 0.3);
+      return baseDistance * (1.08 + jitter * 0.28);
+    case 'physics-ring':
+      return baseDistance * 1.45;
     case 'hub-spoke':
       return baseDistance * (0.94 + jitter * 0.85);
     case 'trivia':
@@ -172,6 +183,10 @@ function computeLinkStrength(link, baseStrength, isLocal) {
       return Math.min(1, baseStrength * 0.72);
     case 'branch-spoke':
       return Math.min(1, baseStrength * 0.68);
+    case 'branch-sub':
+      return Math.min(1, baseStrength * 0.62);
+    case 'physics-ring':
+      return Math.min(1, baseStrength * 0.56);
     case 'hub-branch':
       return Math.min(1, baseStrength * 0.52);
     case 'hub-spoke':
@@ -230,13 +245,12 @@ function seedConstellationPositions(nodes, links, baseDistance) {
     adj.get(t).add(s);
   }
 
-  const isPhysicsNode = (n) => (n.path || '').toLowerCase().startsWith('physics/');
-  const gsNodes = nodes.filter((n) => !isPhysicsNode(n));
-  const phyNodes = nodes.filter((n) => isPhysicsNode(n));
+  const gsNodes = nodes.filter((n) => !isPhysicsPath(n));
+  const phyNodes = nodes.filter((n) => isPhysicsPath(n));
   const hasBothWebs = gsNodes.length > 0 && phyNodes.length > 0;
 
-  const gsCenterX = hasBothWebs ? -baseDistance * 1.45 : 0;
-  const phyCenterX = hasBothWebs ? baseDistance * 3.05 : 0;
+  const gsCenterX = hasBothWebs ? -baseDistance * 1.9 : 0;
+  const phyCenterX = hasBothWebs ? baseDistance * 4.2 : 0;
 
   // --- Seed Web 1: Civil Service + Good to Know Airy Lotus ---
   const gsHubs = gsNodes.filter((n) => n.role === 'hub');
@@ -336,24 +350,53 @@ function seedConstellationPositions(nodes, links, baseDistance) {
     }
   }
 
-  // --- Seed Web 2: Physics Binary-Star Radial Tree ---
+  // --- Seed Web 2: Physics Equilateral Cyclopropane Constellation ---
   if (phyNodes.length > 0) {
-    const p1Core = phyNodes.find((n) => n.role === 'hub' && /paper 1/i.test(n.folder || n.title));
-    const p2Core = phyNodes.find((n) => n.role === 'hub' && /paper 2/i.test(n.folder || n.title));
-    const binaryHalfSep = baseDistance * 1.1;
+    const p1Core = phyNodes.find(
+      (n) => n.role === 'hub' && /^physics\/paper 1$/i.test(n.folder || '')
+    );
+    const p2Core = phyNodes.find(
+      (n) => n.role === 'hub' && /^physics\/paper 2$/i.test(n.folder || '')
+    );
+    const lpCore = phyNodes.find(
+      (n) => n.role === 'hub' && /^physics\/launchpad$/i.test(n.folder || '')
+    );
 
-    if (p1Core && (!Number.isFinite(p1Core.x) || !Number.isFinite(p1Core.y))) {
-      p1Core.x = phyCenterX;
-      p1Core.y = -binaryHalfSep;
-    }
-    if (p2Core && (!Number.isFinite(p2Core.x) || !Number.isFinite(p2Core.y))) {
-      p2Core.x = phyCenterX;
-      p2Core.y = binaryHalfSep;
+    if (lpCore) {
+      // Equilateral Cyclopropane Triangle:
+      // Paper 1 at upper-left (-120 deg), Paper 2 at lower-left (+120 deg), Launchpad pointing right (0 deg)
+      const triR = baseDistance * 1.05;
+      if (p1Core && (!Number.isFinite(p1Core.x) || !Number.isFinite(p1Core.y))) {
+        p1Core.x = phyCenterX + Math.cos((-2 * Math.PI) / 3) * triR;
+        p1Core.y = Math.sin((-2 * Math.PI) / 3) * triR;
+      }
+      if (p2Core && (!Number.isFinite(p2Core.x) || !Number.isFinite(p2Core.y))) {
+        p2Core.x = phyCenterX + Math.cos((2 * Math.PI) / 3) * triR;
+        p2Core.y = Math.sin((2 * Math.PI) / 3) * triR;
+      }
+      if (!Number.isFinite(lpCore.x) || !Number.isFinite(lpCore.y)) {
+        lpCore.x = phyCenterX + triR;
+        lpCore.y = 0;
+      }
+    } else {
+      const binaryHalfSep = baseDistance * 1.1;
+      if (p1Core && (!Number.isFinite(p1Core.x) || !Number.isFinite(p1Core.y))) {
+        p1Core.x = phyCenterX;
+        p1Core.y = -binaryHalfSep;
+      }
+      if (p2Core && (!Number.isFinite(p2Core.x) || !Number.isFinite(p2Core.y))) {
+        p2Core.x = phyCenterX;
+        p2Core.y = binaryHalfSep;
+      }
     }
 
     const branches = phyNodes.filter((n) => n.role === 'branch');
-    const p1Branches = branches.filter((b) => (b.folder || '').toLowerCase().startsWith('physics/paper 1'));
-    const p2Branches = branches.filter((b) => (b.folder || '').toLowerCase().startsWith('physics/paper 2'));
+    const p1Branches = branches.filter((b) =>
+      (b.folder || '').toLowerCase().startsWith('physics/paper 1/')
+    );
+    const p2Branches = branches.filter((b) =>
+      (b.folder || '').toLowerCase().startsWith('physics/paper 2/')
+    );
 
     const placeBranches = (list, parent, baseDirAngle, spreadArc) => {
       if (!parent || list.length === 0) return;
@@ -367,34 +410,98 @@ function seedConstellationPositions(nodes, links, baseDistance) {
       });
     };
 
-    placeBranches(p1Branches, p1Core, -Math.PI / 2, Math.PI * 1.05);
-    placeBranches(p2Branches, p2Core, Math.PI / 2, Math.PI * 1.18);
+    // Paper 1 fans upward (-95 deg), Paper 2 fans downward (+95 deg)
+    placeBranches(p1Branches, p1Core, lpCore ? -Math.PI * 0.55 : -Math.PI / 2, Math.PI * 0.92);
+    placeBranches(p2Branches, p2Core, lpCore ? Math.PI * 0.55 : Math.PI / 2, Math.PI * 1.05);
 
-    const branchByFolder = new Map(branches.map((b) => [b.folder, b]));
+    const placeLeafFan = (branchNode, leafList, outAngle, arcWidth = Math.PI * 0.9) => {
+      if (!branchNode || leafList.length === 0) return;
+      leafList.forEach((ch, idx) => {
+        if (Number.isFinite(ch.x) && Number.isFinite(ch.y)) return;
+        const frac = leafList.length === 1 ? 0 : idx / (leafList.length - 1) - 0.5;
+        const a = outAngle + frac * arcWidth;
+        const r = baseDistance * (0.72 + hashString(ch.id) * 0.16);
+        ch.x = branchNode.x + Math.cos(a) * r;
+        ch.y = branchNode.y + Math.sin(a) * r;
+      });
+    };
+
+    const branchByFolder = new Map(branches.map((b) => [b.folder.toLowerCase(), b]));
     const chByBranch = new Map();
     for (const n of phyNodes) {
       if (n.role === 'hub' || n.role === 'branch') continue;
-      const owner = branchByFolder.get(n.folder);
+      const fKey = (n.folder || '').toLowerCase();
+      const owner = branchByFolder.get(fKey);
       if (owner) {
         if (!chByBranch.has(owner.id)) chByBranch.set(owner.id, []);
         chByBranch.get(owner.id).push(n);
       }
     }
 
-    for (const br of branches) {
+    for (const br of [...p1Branches, ...p2Branches]) {
       const chs = chByBranch.get(br.id) || [];
-      const parent = (br.folder || '').toLowerCase().startsWith('physics/paper 1') ? p1Core : p2Core;
-      const outAngle = parent
-        ? Math.atan2(br.y - parent.y, br.x - parent.x)
-        : 0;
-      chs.forEach((ch, idx) => {
-        if (Number.isFinite(ch.x) && Number.isFinite(ch.y)) return;
-        const frac = chs.length === 1 ? 0 : idx / (chs.length - 1) - 0.5;
-        const a = outAngle + frac * Math.PI * 0.9;
-        const r = baseDistance * (0.7 + hashString(ch.id) * 0.16);
-        ch.x = br.x + Math.cos(a) * r;
-        ch.y = br.y + Math.sin(a) * r;
-      });
+      const parent = (br.folder || '').toLowerCase().startsWith('physics/paper 1')
+        ? p1Core
+        : p2Core;
+      const outAngle = parent ? Math.atan2(br.y - parent.y, br.x - parent.x) : 0;
+      placeLeafFan(br, chs, outAngle, Math.PI * 0.88);
+    }
+
+    // Launchpad Wing Seeding (Rightward fan away from GS)
+    if (lpCore) {
+      const mathHub = branchByFolder.get('physics/launchpad/1. mathematical physics and exam craft');
+      const concHub = branchByFolder.get('physics/launchpad/2. conceptual foundations');
+      const p1FoundHub = branchByFolder.get(
+        'physics/launchpad/2. conceptual foundations/1. paper 1 foundations'
+      );
+      const p2MindHub = branchByFolder.get(
+        'physics/launchpad/2. conceptual foundations/2. paper 2 mindsets'
+      );
+
+      if (mathHub && (!Number.isFinite(mathHub.x) || !Number.isFinite(mathHub.y))) {
+        const a = -Math.PI * 0.25; // Upper-right
+        mathHub.x = lpCore.x + Math.cos(a) * baseDistance * 1.25;
+        mathHub.y = lpCore.y + Math.sin(a) * baseDistance * 1.25;
+      }
+      if (concHub && (!Number.isFinite(concHub.x) || !Number.isFinite(concHub.y))) {
+        const a = Math.PI * 0.25; // Lower-right
+        concHub.x = lpCore.x + Math.cos(a) * baseDistance * 1.25;
+        concHub.y = lpCore.y + Math.sin(a) * baseDistance * 1.25;
+      }
+
+      if (mathHub) {
+        placeLeafFan(mathHub, chByBranch.get(mathHub.id) || [], -Math.PI * 0.25, Math.PI * 0.95);
+      }
+
+      if (concHub) {
+        if (p1FoundHub && (!Number.isFinite(p1FoundHub.x) || !Number.isFinite(p1FoundHub.y))) {
+          const a = Math.PI * 0.1;
+          p1FoundHub.x = concHub.x + Math.cos(a) * baseDistance * 1.0;
+          p1FoundHub.y = concHub.y + Math.sin(a) * baseDistance * 1.0;
+        }
+        if (p2MindHub && (!Number.isFinite(p2MindHub.x) || !Number.isFinite(p2MindHub.y))) {
+          const a = Math.PI * 0.44;
+          p2MindHub.x = concHub.x + Math.cos(a) * baseDistance * 1.0;
+          p2MindHub.y = concHub.y + Math.sin(a) * baseDistance * 1.0;
+        }
+
+        if (p1FoundHub) {
+          placeLeafFan(
+            p1FoundHub,
+            chByBranch.get(p1FoundHub.id) || [],
+            Math.PI * 0.08,
+            Math.PI * 0.8
+          );
+        }
+        if (p2MindHub) {
+          placeLeafFan(
+            p2MindHub,
+            chByBranch.get(p2MindHub.id) || [],
+            Math.PI * 0.46,
+            Math.PI * 0.85
+          );
+        }
+      }
     }
   }
 }

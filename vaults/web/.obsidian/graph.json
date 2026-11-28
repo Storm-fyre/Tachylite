@@ -22,6 +22,27 @@
       }
     },
     {
+      "query": "path:\"Physics/Launchpad/1. Mathematical Physics and Exam Craft\"",
+      "color": {
+        "a": 1,
+        "rgb": 3003583
+      }
+    },
+    {
+      "query": "path:\"Physics/Launchpad/2. Conceptual Foundations/1. Paper 1 Foundations\"",
+      "color": {
+        "a": 1,
+        "rgb": 10741301
+      }
+    },
+    {
+      "query": "path:\"Physics/Launchpad/2. Conceptual Foundations/2. Paper 2 Mindsets\"",
+      "color": {
+        "a": 1,
+        "rgb": 15235577
+      }
+    },
+    {
       "query": "path:\"Physics/Paper 1\"",
       "color": {
         "a": 1,
@@ -60,7 +81,7 @@
       "query": "path:\"Civil Service/6. Polity and Constitutional Law\" OR path:\"Civil Service/7. Governance and Public Admin\" OR path:\"Civil Service/8. International Relations\"",
       "color": {
         "a": 1,
-        "rgb": 3899894
+        "rgb": 3900150
       }
     },
     {

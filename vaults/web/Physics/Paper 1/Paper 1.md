@@ -24,7 +24,7 @@ tags: [upsc-2027, physics-optional, physics-paper1, subject-hub]
 <!-- OBSIDIAN-WEB-START -->
 ---
 ### ⚛️ Physics Optional Core: Paper 1  #subject-hub
-Companion Core: [[Paper 2]] →
+Cyclopropane Cores: [[Paper 2]] | [[Physics Launchpad]]
 
 #### 🌌 Subject Branches
 - [[Mechanics and Special Relativity]]
