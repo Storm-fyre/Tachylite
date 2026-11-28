@@ -27,13 +27,13 @@ import './obsidian.css';
 import Reader, { RightInspector } from './Reader.jsx';
 import GraphView from './GraphView.jsx';
 
-const PREFS_KEY = 'obsidian-web-prefs-v2';
+const PREFS_KEY = 'obsidian-web-prefs-v3';
 const BOOKMARKS_PREFIX = 'obsidian-web-bookmarks-';
 
 const DEFAULT_PREFS = {
-  graphTheme: 'pitch-black', // 'Midnight' (#000000) whole site on Graph view
-  readingTheme: 'dark',      // 'Dark' (#1e1e1e) whole site when reading notes
-  syncGraphTheme: false,     // OFF by default: Graph = Midnight, Reading = Dark
+  graphTheme: 'dark',        // 'Dark' (#1e1e1e) default whole site on Graph view
+  readingTheme: 'dark',      // 'Dark' (#1e1e1e) default whole site when reading notes
+  syncGraphTheme: true,      // ON by default: Graph & Reading stay synced unless unlinked
   fontSize: 16,
   fontFamily: 'sans',
   readableWidth: true,
